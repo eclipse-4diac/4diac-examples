@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<FBType Comment="EK1100 EtherCAT Coupler (2A E-Bus)" Name="EK1100_44C2C52_120000">
+    <Identification Standard="61499-2"/>
+    <VersionInfo Author="Moritz Pflaum" Date="2026-11-25" Organization="MSR Software GmbH" Version="1.0"/>
+    <CompilerInfo packageName="eclipse4diac::io::ethercat"/>
+    <Attribute Name="eclipse4diac::core::TypeHash" Value="''"/>
+    <Attribute Name="eclipse4diac::core::ForteTypeOverride" Value="'eclipse4diac::io::ethercat::ECEbusCoupler_0_0'"/>
+    <Attribute Name="eclipse4diac::io::ethercat::RevisionNo" Value="'1179648'"/>
+    <InterfaceList>
+        <EventInputs>
+            <Event Name="MAP" Type="Event">
+                <With Var="QI"/>
+            </Event>
+        </EventInputs>
+        <EventOutputs>
+            <Event Name="MAPO" Type="Event">
+                <With Var="QO"/>
+            </Event>
+            <Event Name="IND" Type="Event">
+                <With Var="QO"/>
+                <With Var="STATUS"/>
+            </Event>
+        </EventOutputs>
+        <InputVars>
+            <VarDeclaration Name="QI" Type="BOOL"/>
+            <VarDeclaration InitialValue="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 72100946)" Name="Config" Type="eclipse4diac::io::ethercat::ECDeviceConfig"/>
+        </InputVars>
+        <OutputVars>
+            <VarDeclaration Name="QO" Type="BOOL"/>
+            <VarDeclaration Name="STATUS" Type="WSTRING"/>
+        </OutputVars>
+        <Plugs>
+            <AdapterDeclaration Comment="E-Bus to the next terminal" Name="ECEbusOut" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+            <AdapterDeclaration Comment="X2 OUT: Downstream Ethernet port" Name="ECEthOut" Type="eclipse4diac::io::ethercat::ECEthAdapter"/>
+        </Plugs>
+        <Sockets>
+            <AdapterDeclaration Comment="X1 IN: Upstream Ethernet port" Name="ECEthIn" Type="eclipse4diac::io::ethercat::ECEthAdapter"/>
+        </Sockets>
+    </InterfaceList>
+</FBType>
