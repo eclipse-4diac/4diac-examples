@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<FBType Comment="EL2002 2Ch. Dig. Output 24V, 0.5A" Name="EL2002_7D23052_100000">
+    <Identification Standard="61499-2"/>
+    <VersionInfo Author="Moritz Pflaum" Date="2026-11-26" Organization="MSR Software GmbH" Version="1.0"/>
+    <CompilerInfo packageName="eclipse4diac::io::ethercat"/>
+    <Attribute Name="eclipse4diac::core::TypeHash" Value="''"/>
+    <Attribute Name="eclipse4diac::core::ForteTypeOverride" Value="'eclipse4diac::io::ethercat::ECTerminal_0_2'"/>
+    <Attribute Name="eclipse4diac::io::ethercat::RevisionNo" Value="'1048576'"/>
+    <InterfaceList>
+        <EventInputs>
+            <Event Name="MAP" Type="Event">
+                <With Var="QI"/>
+                <With Var="OUT_1"/>
+                <With Var="OUT_2"/>
+            </Event>
+        </EventInputs>
+        <EventOutputs>
+            <Event Name="MAPO" Type="Event">
+                <With Var="QO"/>
+            </Event>
+            <Event Name="IND" Type="Event">
+                <With Var="QO"/>
+                <With Var="STATUS"/>
+            </Event>
+        </EventOutputs>
+        <InputVars>
+            <VarDeclaration Name="QI" Type="BOOL"/>
+            <VarDeclaration InitialValue="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 131215442)" Name="Config" Type="eclipse4diac::io::ethercat::ECDeviceConfig"/>
+            <VarDeclaration Comment="Output(Channel 1), map to a QX" Name="OUT_1" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 2), map to a QX" Name="OUT_2" Type="STRING"/>
+        </InputVars>
+        <OutputVars>
+            <VarDeclaration Name="QO" Type="BOOL"/>
+            <VarDeclaration Name="STATUS" Type="WSTRING"/>
+        </OutputVars>
+        <Plugs>
+            <AdapterDeclaration Comment="E-Bus to the next terminal" Name="ECEbusOut" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Plugs>
+        <Sockets>
+            <AdapterDeclaration Comment="Upstream E-Bus" Name="ECEbusIn" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Sockets>
+    </InterfaceList>
+</FBType>
