@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Manifest xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="platform:/resource/org.eclipse.fordiac.ide.library.model/model/library.xsd" Scope="Project">
+  <Dependencies>
+    <Required SymbolicName="convert" Version="3.0.0"/>
+    <Required SymbolicName="core" Version="3.0.0"/>
+    <Required SymbolicName="events" Version="3.0.0"/>
+    <Required SymbolicName="iec61131-3" Version="3.0.0"/>
+    <Required SymbolicName="io" Version="3.0.0"/>
+    <Required SymbolicName="net" Version="3.0.0"/>
+    <Required SymbolicName="system" Version="3.0.0"/>
+    <Required SymbolicName="utils" Version="3.0.0"/>
+  </Dependencies>
+  <Product Name="EtherLab" SymbolicName="EtherLab" Comment="EtherCAT examples: bus fault recovery (EK1100, EL1008, EL2008) and a loop latency benchmark (EK1100, EL1002, EL2002, EL1008, EL2008, EL1809, EL2809) on FakeEtherCAT or the real bus">
+    <VersionInfo Author="Tim Grocki, Moritz Pflaum" Date="2026-12-09" Version="1.0.0"/>
+  </Product>
+</Manifest>

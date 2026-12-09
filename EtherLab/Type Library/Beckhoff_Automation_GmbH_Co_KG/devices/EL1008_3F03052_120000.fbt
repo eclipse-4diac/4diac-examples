@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<FBType Comment="EL1008 8Ch. Dig. Input 24V, 3ms" Name="EL1008_3F03052_120000">
+    <Identification Standard="61499-2"/>
+    <VersionInfo Author="Moritz Pflaum" Date="2026-11-26" Organization="MSR Software GmbH" Version="1.0"/>
+    <CompilerInfo packageName="eclipse4diac::io::ethercat"/>
+    <Attribute Name="eclipse4diac::core::TypeHash" Value="''"/>
+    <Attribute Name="eclipse4diac::core::ForteTypeOverride" Value="'eclipse4diac::io::ethercat::ECTerminal_8_0'"/>
+    <Attribute Name="eclipse4diac::io::ethercat::RevisionNo" Value="'1179648'"/>
+    <InterfaceList>
+        <EventInputs>
+            <Event Name="MAP" Type="Event">
+                <With Var="QI"/>
+                <With Var="IN_1"/>
+                <With Var="IN_2"/>
+                <With Var="IN_3"/>
+                <With Var="IN_4"/>
+                <With Var="IN_5"/>
+                <With Var="IN_6"/>
+                <With Var="IN_7"/>
+                <With Var="IN_8"/>
+            </Event>
+        </EventInputs>
+        <EventOutputs>
+            <Event Name="MAPO" Type="Event">
+                <With Var="QO"/>
+            </Event>
+            <Event Name="IND" Type="Event">
+                <With Var="QO"/>
+                <With Var="STATUS"/>
+            </Event>
+        </EventOutputs>
+        <InputVars>
+            <VarDeclaration Name="QI" Type="BOOL"/>
+            <VarDeclaration InitialValue="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 66072658)" Name="Config" Type="eclipse4diac::io::ethercat::ECDeviceConfig"/>
+            <VarDeclaration Comment="Input(Channel 1), map to an IX" Name="IN_1" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 2), map to an IX" Name="IN_2" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 3), map to an IX" Name="IN_3" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 4), map to an IX" Name="IN_4" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 5), map to an IX" Name="IN_5" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 6), map to an IX" Name="IN_6" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 7), map to an IX" Name="IN_7" Type="STRING"/>
+            <VarDeclaration Comment="Input(Channel 8), map to an IX" Name="IN_8" Type="STRING"/>
+        </InputVars>
+        <OutputVars>
+            <VarDeclaration Name="QO" Type="BOOL"/>
+            <VarDeclaration Name="STATUS" Type="WSTRING"/>
+        </OutputVars>
+        <Plugs>
+            <AdapterDeclaration Comment="E-Bus to the next terminal" Name="ECEbusOut" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Plugs>
+        <Sockets>
+            <AdapterDeclaration Comment="Upstream E-Bus" Name="ECEbusIn" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Sockets>
+    </InterfaceList>
+</FBType>

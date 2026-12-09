@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<FBType Comment="EL2809 16Ch. Dig. Output 24V, 0.5A" Name="EL2809_AF93052_110000">
+    <Identification Standard="61499-2"/>
+    <VersionInfo Author="Moritz Pflaum" Date="2026-11-26" Organization="MSR Software GmbH" Version="1.0"/>
+    <CompilerInfo packageName="eclipse4diac::io::ethercat"/>
+    <Attribute Name="eclipse4diac::core::TypeHash" Value="''"/>
+    <Attribute Name="eclipse4diac::core::ForteTypeOverride" Value="'eclipse4diac::io::ethercat::ECTerminal_0_16'"/>
+    <Attribute Name="eclipse4diac::io::ethercat::RevisionNo" Value="'1114112'"/>
+    <InterfaceList>
+        <EventInputs>
+            <Event Name="MAP" Type="Event">
+                <With Var="QI"/>
+                <With Var="OUT_1"/>
+                <With Var="OUT_2"/>
+                <With Var="OUT_3"/>
+                <With Var="OUT_4"/>
+                <With Var="OUT_5"/>
+                <With Var="OUT_6"/>
+                <With Var="OUT_7"/>
+                <With Var="OUT_8"/>
+                <With Var="OUT_9"/>
+                <With Var="OUT_10"/>
+                <With Var="OUT_11"/>
+                <With Var="OUT_12"/>
+                <With Var="OUT_13"/>
+                <With Var="OUT_14"/>
+                <With Var="OUT_15"/>
+                <With Var="OUT_16"/>
+            </Event>
+        </EventInputs>
+        <EventOutputs>
+            <Event Name="MAPO" Type="Event">
+                <With Var="QO"/>
+            </Event>
+            <Event Name="IND" Type="Event">
+                <With Var="QO"/>
+                <With Var="STATUS"/>
+            </Event>
+        </EventOutputs>
+        <InputVars>
+            <VarDeclaration Name="QI" Type="BOOL"/>
+            <VarDeclaration InitialValue="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 184102994)" Name="Config" Type="eclipse4diac::io::ethercat::ECDeviceConfig"/>
+            <VarDeclaration Comment="Output(Channel 1), map to a QX" Name="OUT_1" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 2), map to a QX" Name="OUT_2" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 3), map to a QX" Name="OUT_3" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 4), map to a QX" Name="OUT_4" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 5), map to a QX" Name="OUT_5" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 6), map to a QX" Name="OUT_6" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 7), map to a QX" Name="OUT_7" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 8), map to a QX" Name="OUT_8" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 9), map to a QX" Name="OUT_9" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 10), map to a QX" Name="OUT_10" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 11), map to a QX" Name="OUT_11" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 12), map to a QX" Name="OUT_12" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 13), map to a QX" Name="OUT_13" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 14), map to a QX" Name="OUT_14" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 15), map to a QX" Name="OUT_15" Type="STRING"/>
+            <VarDeclaration Comment="Output(Channel 16), map to a QX" Name="OUT_16" Type="STRING"/>
+        </InputVars>
+        <OutputVars>
+            <VarDeclaration Name="QO" Type="BOOL"/>
+            <VarDeclaration Name="STATUS" Type="WSTRING"/>
+        </OutputVars>
+        <Plugs>
+            <AdapterDeclaration Comment="E-Bus to the next terminal" Name="ECEbusOut" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Plugs>
+        <Sockets>
+            <AdapterDeclaration Comment="Upstream E-Bus" Name="ECEbusIn" Type="eclipse4diac::io::ethercat::ECEbusAdapter"/>
+        </Sockets>
+    </InterfaceList>
+</FBType>
