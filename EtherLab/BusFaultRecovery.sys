@@ -1,0 +1,561 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<System Name="BusFaultRecovery" Comment="EtherCAT bus fault recovery: four applications react to bus faults with the ECController outputs BUSSTATE and BUSSTATUS. Each application has its own device on the same bus; deploy one at a time. Details are in the comment blocks of each application.">
+	<VersionInfo Organization="MSR Software GmbH" Version="1.0" Author="Tim Grocki" Date="2026-12-06" Remarks="AI Disclosure: system file largely generated with Anthropic Claude and Cursor; generated content under CC0-1.0, remainder under EPL-2.0.">
+	</VersionInfo>
+	<Application Name="RecoveryTest" Comment="Automatic recovery of the bus (default); test application of the hardware test case">
+		<SubAppNetwork>
+			<Comment Comment="ETHERCAT BUS FAULT RECOVERY&#10;&#10;ECController reports the bus on BUSSTATE and BUSSTATUS. QO and&#10;STATUS describe only the FB; a bus fault does not change them.&#10;INITO, CNF and IND carry all four; IND is sent when BUSSTATE&#10;changes.&#10;&#10;BUSSTATE&#10;0 OK&#10;1 bus link lost (fault)&#10;2 no device responds (fault)&#10;3 device not in OP, reserved (fault)&#10;4 working counter incomplete (fault)&#10;5 not all configured devices respond (fault)&#10;6 bus setup failed (fault)&#10;7 bus cycle disabled: Enable = FALSE or controller not running&#10;8 bus starting&#10;BUSSTATUS: OK, Error &lt;n&gt;: &lt;text&gt; for the faults, the text alone&#10;for 7 and 8&#10;&#10;By default the bus recovers by itself: the cycle keeps running&#10;during a fault, and when the cable is back IND reports BUSSTATE&#10;0 and the outputs go out again with the last written values.&#10;4diac FORTE only reports the fault; the application decides what&#10;happens:&#10;• RecoveryTest, BusStateBranch: automatic recovery&#10;• Latch: fail state with safe values until an acknowledge&#10;• Hold: bus cycle paused until an acknowledge from outside this&#10;  bus&#10;While the bus is down, the terminals' watchdogs set their&#10;configured safe state." x="0" y="-8100" width="3520" height="3300"/>
+			<Comment Comment="SETUP&#10;&#10;EK1100 (0) → EL1008 (1) → EL2008 (2)&#10;Controller → EK1100: RJ45 (ECEthOut → ECEthIn), then E-Bus&#10;Loopback wire OUT_4 → IN_4; Latch: acknowledge on IN_8&#10;&#10;4diac FORTE with FORTE_IO, FORTE_MODULE_ETHERCAT and&#10;FORTE_MODULE_IEC61131 on the IgH EtherCAT master.&#10;Every application has its own device on the same bus: deploy one&#10;device at a time and set its MGR_ID to your 4diac FORTE (default&#10;localhost:61499)." x="3720" y="-8100" width="3520" height="1300"/>
+			<Comment Comment="RECOVERY TEST&#10;&#10;Test application for the automatic recovery of the bus&#10;(default).&#10;The bus cycle keeps running during an outage;&#10;when the cable is back, the bus comes back by itself and IND&#10;reports BUSSTATE 0.&#10;The application sends no INIT and no REQ for the recovery.&#10;DEMUX (E_DEMUX_8, K = BUSSTATE) counts every IND:&#10;OKCNT counts BUSSTATE 0 (start-up and every recovery), LINKCNT&#10;counts 1 (link lost), FAULTCNT counts 1 to 6.&#10;CYCCNT in the second resource counts every 100 ms and does not&#10;use the bus, so it keeps counting during an outage.&#10;OUT_4 toggles and is compared with IN_4 (loopback wire OUT_4 -&gt;&#10;IN_4) to show that the bus works again.&#10;LOOPOK and LOOPBAD count loopback reads that match or do not&#10;match the output." x="7440" y="-8100" width="3465" height="1900"/>
+			<Comment Comment="HARDWARE TEST CASE: CABLE PULL&#10;&#10;Linux with IgH EtherCAT master 1.6 (e.g. Raspberry Pi 4, generic&#10;driver). Deploy only RecoveryTestPLC; the same 4diac FORTE&#10;process for the whole run.&#10;Before the first pull: QO TRUE, STATUS OK, BUSSTATE 0, BUSSTATUS&#10;OK, 3 devices in OP (ethercat slaves), working counter complete,&#10;CYCCNT rising, loopback matches.&#10;&#10;1. Fault report: pull the cable between the controller and the&#10;  EK1100 for about 10 s, plug it back, wait for BUSSTATE 0; five&#10;  times. Pass: each time IND with BUSSTATE 1 (BUSSTATUS Error 1:&#10;  Bus link lost.) within 1 s of the IgH link-down line in dmesg;&#10;  LINKCNT rises by one; QO and STATUS stay the FB status.&#10;2. Keeps running: pull for at least 60 s, plug back. Pass: same&#10;  process; CYCCNT rises without a stop during the outage;&#10;  monitoring still answers.&#10;3. Recovery by itself: pull for 10 s, plug back; five times (may&#10;  reuse step 1). Pass: each time within 5 s of the IgH link-up&#10;  line in dmesg IND with BUSSTATE 0, BUSSTATUS OK (OKCNT rises;&#10;  a short report such as BUSSTATE 4 while the devices return to&#10;  OP may come before it); the application sends no INIT and no&#10;  REQ; 3 devices in OP, working counter complete; LOOPBAD stops&#10;  rising (during the outage both loopback counters rise, because&#10;  IN_4 is not updated).&#10;&#10;Record: 4diac FORTE commit and options, IgH and kernel versions,&#10;time-stamped watch notes or logs, the values before the first&#10;pull and after the last recovery, every deviation with time&#10;stamps." x="11105" y="-8100" width="3520" height="3200"/>
+			<FB Name="E_RESTART" Type="iec61499::events::E_RESTART" x="400" y="1500">
+			</FB>
+			<FB Name="ECController" Type="eclipse4diac::io::ethercat::ECController" x="1500" y="1500">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Enable" Value="TRUE"/>
+			</FB>
+			<FB Name="STARTSW" Type="iec61499::events::E_SWITCH" Comment="INITO with QO TRUE maps the IO" x="4000" y="1500">
+			</FB>
+			<FB Name="INDCNT" Type="iec61499::events::E_CTU" Comment="Counts ECController.IND (monitoring)" x="4000" y="-4400">
+			</FB>
+			<FB Name="DEMUX" Type="iec61499::events::E_DEMUX_8" Comment="EO1 .. EO8 for BUSSTATE 0 .. 7; EO2 .. EO7 (1 .. 6) are faults" x="4000" y="-2800">
+			</FB>
+			<FB Name="OKCNT" Type="iec61499::events::E_CTU" Comment="Counts IND with BUSSTATE 0: start-up and every recovery (monitoring)" x="6500" y="-4400">
+			</FB>
+			<FB Name="LINKCNT" Type="iec61499::events::E_CTU" Comment="Counts IND with BUSSTATE 1, link lost (monitoring)" x="6500" y="-3000">
+			</FB>
+			<FB Name="FAULTCNT" Type="iec61499::events::E_CTU" Comment="Counts IND with a fault, BUSSTATE 1 to 6 (monitoring)" x="6500" y="-1600">
+			</FB>
+			<FB Name="EK1100" Type="eclipse4diac::io::ethercat::EK1100_44C2C52_120000" x="6000" y="1500">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 72100946)"/>
+			</FB>
+			<FB Name="EL1008" Type="eclipse4diac::io::ethercat::EL1008_3F03052_120000" x="9000" y="1500">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 1, VendorId := 2, ProductCode := 66072658)"/>
+				<Parameter Name="IN_4" Value="'RecoveryTest.in_4'"/>
+			</FB>
+			<FB Name="EL2008" Type="eclipse4diac::io::ethercat::EL2008_7D83052_120000" x="12000" y="1500">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 2, VendorId := 2, ProductCode := 131608658)"/>
+				<Parameter Name="OUT_4" Value="'RecoveryTest.out_4'"/>
+			</FB>
+			<FB Name="in_4" Type="eclipse4diac::io::IX" x="4000" y="5500">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="out_4" Type="eclipse4diac::io::QX" x="7000" y="5500">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="TOGGLE" Type="iec61499::events::E_CYCLE" Comment="Output toggle period" x="4000" y="7200">
+				<Parameter Name="DT" Value="T#500ms"/>
+			</FB>
+			<FB Name="TFF" Type="iec61499::events::E_T_FF" x="5600" y="7200">
+			</FB>
+			<FB Name="LOOPDLY" Type="iec61499::events::E_DELAY" Comment="Loopback settle time (bus cycle and EL1008 input filter)" x="9000" y="5500">
+				<Parameter Name="DT" Value="T#100ms"/>
+			</FB>
+			<FB Name="LOOPEQ" Type="iec61131::comparison::F_EQ" Comment="IN_4 equals the value written to OUT_4" x="9000" y="6600">
+			</FB>
+			<FB Name="LOOPSW" Type="iec61499::events::E_SWITCH" x="11000" y="7200">
+			</FB>
+			<FB Name="LOOPOK" Type="iec61499::events::E_CTU" Comment="Loopback reads matching the output (monitoring)" x="12700" y="7700">
+			</FB>
+			<FB Name="LOOPBAD" Type="iec61499::events::E_CTU" Comment="Loopback reads not matching the output (monitoring)" x="12700" y="6700">
+			</FB>
+			<FB Name="CYC_RESTART" Type="iec61499::events::E_RESTART" x="0" y="9800">
+			</FB>
+			<FB Name="CYCLE" Type="iec61499::events::E_CYCLE" Comment="Runs in CYC_RES, which does not use the bus" x="2000" y="9800">
+				<Parameter Name="DT" Value="T#100ms"/>
+			</FB>
+			<FB Name="CYCCNT" Type="iec61499::events::E_CTU" Comment="Counts every 100 ms; reaches 65535 after 1.8 h" x="4000" y="9800">
+			</FB>
+			<EventConnections>
+				<Connection Source="E_RESTART.COLD" Destination="ECController.INIT"/>
+				<Connection Source="ECController.INITO" Destination="STARTSW.EI"/>
+				<Connection Source="STARTSW.EO1" Destination="EK1100.MAP" dx1="688.24"/>
+				<Connection Source="ECController.IND" Destination="INDCNT.CU" dx1="611.76"/>
+				<Connection Source="ECController.IND" Destination="DEMUX.EI" dx1="611.76"/>
+				<Connection Source="DEMUX.EO1" Destination="OKCNT.CU" dx1="135.29"/>
+				<Connection Source="DEMUX.EO2" Destination="LINKCNT.CU" dx1="252.94"/>
+				<Connection Source="DEMUX.EO2" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="DEMUX.EO3" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="DEMUX.EO4" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="DEMUX.EO5" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="DEMUX.EO6" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="DEMUX.EO7" Destination="FAULTCNT.CU" dx1="911.76"/>
+				<Connection Source="EK1100.IND" Destination="in_4.INIT" dx1="70.59" dx2="70.59" dy="1947.06"/>
+				<Connection Source="in_4.INITO" Destination="out_4.INIT"/>
+				<Connection Source="out_4.INITO" Destination="ECController.REQ" dx1="70.59" dx2="70.59" dy="-1264.71"/>
+				<Connection Source="out_4.INITO" Destination="TOGGLE.START" dx1="70.59" dx2="70.59" dy="847.06"/>
+				<Connection Source="TOGGLE.EO" Destination="TFF.CLK"/>
+				<Connection Source="TFF.EO" Destination="out_4.REQ" dx1="570.59"/>
+				<Connection Source="out_4.CNF" Destination="LOOPDLY.START" dx1="658.82"/>
+				<Connection Source="LOOPDLY.EO" Destination="in_4.REQ" dx1="70.59" dx2="264.71" dy="-623.53"/>
+				<Connection Source="in_4.CNF" Destination="LOOPEQ.REQ" dx1="1764.71"/>
+				<Connection Source="LOOPEQ.CNF" Destination="LOOPSW.EI" dx1="776.47"/>
+				<Connection Source="LOOPSW.EO1" Destination="LOOPOK.CU" dx1="688.24"/>
+				<Connection Source="LOOPSW.EO0" Destination="LOOPBAD.CU" dx1="688.24"/>
+				<Connection Source="CYC_RESTART.COLD" Destination="CYCLE.START"/>
+				<Connection Source="CYCLE.EO" Destination="CYCCNT.CU"/>
+			</EventConnections>
+			<DataConnections>
+				<Connection Source="ECController.QO" Destination="STARTSW.G" dx1="611.76"/>
+				<Connection Source="ECController.BUSSTATE" Destination="DEMUX.K" dx1="1017.65"/>
+				<Connection Source="TFF.Q" Destination="out_4.OUT" dx1="435.29"/>
+				<Connection Source="TFF.Q" Destination="LOOPEQ.IN1" dx1="1429.41"/>
+				<Connection Source="in_4.IN" Destination="LOOPEQ.IN2" dx1="2158.82"/>
+				<Connection Source="LOOPEQ.OUT" Destination="LOOPSW.G" dx1="594.12"/>
+			</DataConnections>
+			<AdapterConnections>
+				<Connection Source="ECController.ECEthOut" Destination="EK1100.ECEthIn" dx1="1611.76"/>
+				<Connection Source="EK1100.ECEbusOut" Destination="EL1008.ECEbusIn" dx1="847.06"/>
+				<Connection Source="EL1008.ECEbusOut" Destination="EL2008.ECEbusIn"/>
+			</AdapterConnections>
+		</SubAppNetwork>
+	</Application>
+	<Application Name="Latch" Comment="Fail state with safe values until an acknowledge">
+		<SubAppNetwork>
+			<Comment Comment="LATCH (FAIL STATE)&#10;&#10;The bus cycle keeps running during an outage and the bus comes&#10;back by itself.&#10;On an IND with a fault (BUSSTATE 1 to 6) the application latches&#10;the fault (FAULT) and writes its safe value (FALSE) to the&#10;process output OUT_4 at once;&#10;QX writes are kept during the outage, so the first frame after&#10;the replug carries the safe value.&#10;The lamp on OUT_1 shows the latched fault.&#10;When the bus is back, the application keeps the safe value&#10;instead of going on with the process logic:&#10;the process output resumes only after an acknowledge (rising&#10;edge on IN_8, or trigger ACK.EI) while the bus runs (BUSSTATE&#10;0).&#10;ARMED ignores fault INDs before the bus has run once (start-up).&#10;One lost frame is enough: it gives a short BUSSTATE 4, and that&#10;fault is latched too. Hold shows how to react only to a fault&#10;that is still there after a delay." x="200" y="-1400" width="3520" height="2100"/>
+			<FB Name="E_RESTART" Type="iec61499::events::E_RESTART" x="200" y="1200">
+			</FB>
+			<FB Name="ECController" Type="eclipse4diac::io::ethercat::ECController" x="1800" y="1400">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Enable" Value="TRUE"/>
+			</FB>
+			<FB Name="STARTSW" Type="iec61499::events::E_SWITCH" Comment="INITO with QO TRUE maps the IO" x="4300" y="1500">
+			</FB>
+			<FB Name="EK1100" Type="eclipse4diac::io::ethercat::EK1100_44C2C52_120000" x="5800" y="1700">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 72100946)"/>
+			</FB>
+			<FB Name="EL1008" Type="eclipse4diac::io::ethercat::EL1008_3F03052_120000" x="9200" y="900">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 1, VendorId := 2, ProductCode := 66072658)"/>
+				<Parameter Name="IN_4" Value="'Latch.in_4'"/>
+				<Parameter Name="IN_8" Value="'Latch.ack_in'"/>
+			</FB>
+			<FB Name="EL2008" Type="eclipse4diac::io::ethercat::EL2008_7D83052_120000" x="12500" y="900">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 2, VendorId := 2, ProductCode := 131608658)"/>
+				<Parameter Name="OUT_1" Value="'Latch.lamp'"/>
+				<Parameter Name="OUT_4" Value="'Latch.out_4'"/>
+			</FB>
+			<FB Name="in_4" Type="eclipse4diac::io::IX" Comment="Loopback of OUT_4 (monitoring)" x="7617.65" y="2841.18">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="ack_in" Type="eclipse4diac::io::IX" Comment="Acknowledge button" x="8811.76" y="2841.18">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="lamp" Type="eclipse4diac::io::QX" Comment="Fault lamp" x="4005.88" y="7594.12">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="out_4" Type="eclipse4diac::io::QX" Comment="Process output" x="5241.18" y="6747.06">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="DEMUX" Type="iec61499::events::E_DEMUX_8" Comment="IND by BUSSTATE: EO1 (0) = bus running, EO2 .. EO7 (1 .. 6) = fault; 7 and 8 are ignored" x="1100" y="3100">
+			</FB>
+			<FB Name="ARMED" Type="iec61499::events::E_SR" Comment="Set once the bus runs; fault INDs before that (start-up) are ignored" x="2000" y="4700">
+			</FB>
+			<FB Name="LATCH" Type="iec61499::events::E_PERMIT" Comment="Passes a fault IND only when ARMED" x="2600" y="3500">
+			</FB>
+			<FB Name="FAULT" Type="iec61499::events::E_SR" Comment="Latched fault: set by a fault IND, reset only by an accepted acknowledge" x="3052.94" y="7429.41">
+			</FB>
+			<FB Name="FAULTSTATE" Type="iec61131::selection::F_MOVE" Comment="BUSSTATE of the last latched fault" x="4300" y="4700">
+			</FB>
+			<FB Name="FAULTCNT" Type="iec61499::events::E_CTU" Comment="Counts fault IND while armed (monitoring)" x="4500" y="2800">
+			</FB>
+			<FB Name="TOGGLE" Type="iec61499::events::E_CYCLE" Comment="Process logic: toggle period" x="6529.41" y="6747.06">
+				<Parameter Name="DT" Value="T#500ms"/>
+			</FB>
+			<FB Name="TFF" Type="iec61499::events::E_T_FF" x="2000" y="6300">
+			</FB>
+			<FB Name="OUTSEL" Type="iec61131::selection::F_SEL" Comment="Process value (IN0) or safe value (IN1) while FAULT is latched" x="4241.18" y="6594.12">
+				<Parameter Name="IN1" Value="BOOL#FALSE"/>
+			</FB>
+			<FB Name="ACKTRIG" Type="iec61499::events::E_R_TRIG" Comment="Rising edge of the acknowledge button" x="9764.71" y="3241.18">
+			</FB>
+			<FB Name="ACK" Type="iec61499::events::E_SPLIT" Comment="Acknowledge; can also be triggered from the IDE (monitoring, Trigger Event on EI)" x="1300" y="7400">
+			</FB>
+			<FB Name="RUNEQ" Type="iec61131::comparison::F_EQ" Comment="Bus runs: BUSSTATE = 0" x="1600" y="8100">
+				<Parameter Name="IN2" Value="UINT#0"/>
+			</FB>
+			<FB Name="ACKSW" Type="iec61499::events::E_SWITCH" Comment="Accept the acknowledge only while the bus runs" x="2300" y="8100">
+			</FB>
+			<EventConnections>
+				<Connection Source="E_RESTART.COLD" Destination="ECController.INIT" dx1="682.35"/>
+				<Connection Source="ECController.INITO" Destination="STARTSW.EI" dx1="117.65"/>
+				<Connection Source="STARTSW.EO1" Destination="EK1100.MAP" dx1="429.41"/>
+				<Connection Source="EK1100.IND" Destination="in_4.INIT" dx1="58.82"/>
+				<Connection Source="in_4.INITO" Destination="ack_in.INIT"/>
+				<Connection Source="ack_in.INITO" Destination="lamp.INIT" dx1="58.82" dx2="300" dy="-335.29"/>
+				<Connection Source="lamp.INITO" Destination="out_4.INIT" dx1="158.82"/>
+				<Connection Source="out_4.INITO" Destination="ECController.REQ" dx1="58.82" dx2="888.24" dy="1941.18"/>
+				<Connection Source="out_4.INITO" Destination="TOGGLE.START"/>
+				<Connection Source="ECController.IND" Destination="DEMUX.EI" dx1="147.06" dx2="376.47" dy="888.24"/>
+				<Connection Source="DEMUX.EO1" Destination="ARMED.S" dx1="105.88"/>
+				<Connection Source="DEMUX.EO2" Destination="LATCH.EI" dx1="441.18"/>
+				<Connection Source="DEMUX.EO3" Destination="LATCH.EI" dx1="441.18"/>
+				<Connection Source="DEMUX.EO4" Destination="LATCH.EI" dx1="441.18"/>
+				<Connection Source="DEMUX.EO5" Destination="LATCH.EI"/>
+				<Connection Source="DEMUX.EO6" Destination="LATCH.EI" dx1="441.18"/>
+				<Connection Source="DEMUX.EO7" Destination="LATCH.EI" dx1="441.18"/>
+				<Connection Source="LATCH.EO" Destination="FAULT.S" dx1="2088.24" dx2="117.65" dy="2629.41"/>
+				<Connection Source="LATCH.EO" Destination="FAULTSTATE.REQ" dx1="1000"/>
+				<Connection Source="LATCH.EO" Destination="FAULTCNT.CU" dx1="1135.29"/>
+				<Connection Source="FAULT.EO" Destination="OUTSEL.REQ" dx1="58.82"/>
+				<Connection Source="FAULT.EO" Destination="lamp.REQ" dx1="58.82"/>
+				<Connection Source="TOGGLE.EO" Destination="TFF.CLK" dx1="58.82" dx2="58.82" dy="-876.47"/>
+				<Connection Source="TFF.EO" Destination="OUTSEL.REQ" dx1="1635.29"/>
+				<Connection Source="OUTSEL.CNF" Destination="out_4.REQ" dx1="176.47"/>
+				<Connection Source="ack_in.IND" Destination="ACKTRIG.EI" dx1="58.82"/>
+				<Connection Source="ACKTRIG.EO" Destination="ACK.EI" dx1="600" dx2="58.82" dy="2435.29"/>
+				<Connection Source="ACK.EO1" Destination="RUNEQ.REQ" dx1="70.59" dx2="70.59" dy="435.29"/>
+				<Connection Source="RUNEQ.CNF" Destination="ACKSW.EI"/>
+				<Connection Source="ACKSW.EO1" Destination="FAULT.R" dx1="70.59" dx2="70.59" dy="-335.29"/>
+			</EventConnections>
+			<DataConnections>
+				<Connection Source="ECController.QO" Destination="STARTSW.G"/>
+				<Connection Source="ECController.BUSSTATE" Destination="DEMUX.K" dx1="964.71" dx2="123.53" dy="670.59"/>
+				<Connection Source="ARMED.Q" Destination="LATCH.PERMIT" dx1="70.59"/>
+				<Connection Source="ECController.BUSSTATE" Destination="FAULTSTATE.IN" dx1="958.82"/>
+				<Connection Source="FAULT.Q" Destination="OUTSEL.G" dx1="117.65"/>
+				<Connection Source="TFF.Q" Destination="OUTSEL.IN0" dx1="58.82"/>
+				<Connection Source="OUTSEL.OUT" Destination="out_4.OUT" dx1="58.82"/>
+				<Connection Source="FAULT.Q" Destination="lamp.OUT" dx1="117.65"/>
+				<Connection Source="ack_in.IN" Destination="ACKTRIG.QI"/>
+				<Connection Source="ECController.BUSSTATE" Destination="RUNEQ.IN1" dx1="958.82" dx2="611.76" dy="658.82"/>
+				<Connection Source="RUNEQ.OUT" Destination="ACKSW.G" dx1="58.82"/>
+			</DataConnections>
+			<AdapterConnections>
+				<Connection Source="ECController.ECEthOut" Destination="EK1100.ECEthIn"/>
+				<Connection Source="EK1100.ECEbusOut" Destination="EL1008.ECEbusIn"/>
+				<Connection Source="EL1008.ECEbusOut" Destination="EL2008.ECEbusIn"/>
+			</AdapterConnections>
+		</SubAppNetwork>
+	</Application>
+	<Application Name="Hold" Comment="A confirmed fault pauses the bus cycle until an acknowledge">
+		<SubAppNetwork>
+			<Comment Comment="HOLD&#10;&#10;A fault (BUSSTATE 1 to 6) that is still there 1 s after it was&#10;first reported pauses the bus cycle with REQ, Enable = FALSE:&#10;nothing is sent to the terminals any more (their watchdogs set&#10;the safe state) and the bus does not come back by itself.&#10;The application decides when to go on:&#10;an acknowledge (trigger ACK.EI) while the cycle is paused&#10;(BUSSTATE 7) sends REQ with Enable = TRUE.&#10;The link is not checked while the cycle is paused:&#10;if the fault is still there after the release, it is reported&#10;again, confirmed again and the cycle is paused again.&#10;Inputs are not read while the cycle is paused, so the&#10;acknowledge cannot come from an input on this bus.&#10;ACK has no incoming event connection, so the IDE warns that it&#10;is never executed: that is expected, it is triggered by hand or&#10;from an HMI." x="200" y="-1300" width="3465" height="1900"/>
+			<FB Name="E_RESTART" Type="iec61499::events::E_RESTART" x="200" y="1100">
+			</FB>
+			<FB Name="ECController" Type="eclipse4diac::io::ethercat::ECController" x="1400" y="1900">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="STARTSW" Type="iec61499::events::E_SWITCH" Comment="INITO with QO TRUE maps the IO" x="3200" y="4600">
+			</FB>
+			<FB Name="EK1100" Type="eclipse4diac::io::ethercat::EK1100_44C2C52_120000" x="4900" y="2200">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 72100946)"/>
+			</FB>
+			<FB Name="EL1008" Type="eclipse4diac::io::ethercat::EL1008_3F03052_120000" x="7700" y="1400">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 1, VendorId := 2, ProductCode := 66072658)"/>
+				<Parameter Name="IN_4" Value="'Hold.in_4'"/>
+			</FB>
+			<FB Name="EL2008" Type="eclipse4diac::io::ethercat::EL2008_7D83052_120000" x="10552.94" y="1400">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 2, VendorId := 2, ProductCode := 131608658)"/>
+				<Parameter Name="OUT_4" Value="'Hold.out_4'"/>
+			</FB>
+			<FB Name="in_4" Type="eclipse4diac::io::IX" Comment="Loopback of OUT_4 (monitoring)" x="6670.59" y="5564.71">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="out_4" Type="eclipse4diac::io::QX" Comment="Process output" x="7864.71" y="6488.24">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="RUN" Type="iec61499::events::E_SR" Comment="Enable of the bus cycle: S = run, R = hold; each change sends REQ" x="8758.82" y="3764.71">
+			</FB>
+			<FB Name="CONFIRM" Type="iec61499::events::E_DELAY" Comment="Started by the first fault IND (START while running is ignored), stopped by OK; short faults, e.g. BUSSTATE 4 at start-up, end before it expires" x="1600" y="5200">
+				<Parameter Name="DT" Value="T#1s"/>
+			</FB>
+			<FB Name="CHECK" Type="iec61499::events::E_DEMUX_8" Comment="BUSSTATE when CONFIRM expires: EO2 .. EO7 (still a fault) hold the cycle" x="2400" y="5200">
+			</FB>
+			<FB Name="DEMUX" Type="iec61499::events::E_DEMUX_8" Comment="IND by BUSSTATE: EO2 .. EO7 (faults 1 .. 6) start CONFIRM, EO1 (0, OK) stops it; 7 and 8 are ignored" x="400" y="4500">
+			</FB>
+			<FB Name="HOLD" Type="iec61499::events::E_SPLIT" Comment="Confirmed fault: hold" x="3400" y="5300">
+			</FB>
+			<FB Name="FAULTSTATE" Type="iec61131::selection::F_MOVE" Comment="BUSSTATE when the hold started" x="3200" y="3300">
+			</FB>
+			<FB Name="HOLDCNT" Type="iec61499::events::E_CTU" Comment="Counts holds (monitoring)" x="4700" y="5800">
+			</FB>
+			<FB Name="TOGGLE" Type="iec61499::events::E_CYCLE" Comment="Process logic: toggle period" x="9152.94" y="6488.24">
+				<Parameter Name="DT" Value="T#500ms"/>
+			</FB>
+			<FB Name="TFF" Type="iec61499::events::E_T_FF" x="6547.06" y="6729.41">
+			</FB>
+			<FB Name="ACK" Type="iec61499::events::E_SPLIT" Comment="Acknowledge: trigger EI from the IDE (monitoring, Trigger Event) or from an HMI" x="3900" y="3400">
+			</FB>
+			<FB Name="RELEQ" Type="iec61131::comparison::F_EQ" Comment="Release only while the cycle is paused (BUSSTATE 7)" x="5082.35" y="3717.65">
+				<Parameter Name="IN2" Value="UINT#7"/>
+			</FB>
+			<FB Name="RELSW" Type="iec61499::events::E_SWITCH" x="5794.12" y="3664.71">
+			</FB>
+			<FB Name="RELCNT" Type="iec61499::events::E_CTU" Comment="Counts releases (monitoring)" x="9700" y="3500">
+			</FB>
+			<EventConnections>
+				<Connection Source="E_RESTART.COLD" Destination="ECController.INIT" dx1="264.71"/>
+				<Connection Source="ECController.INITO" Destination="STARTSW.EI" dx1="329.41"/>
+				<Connection Source="STARTSW.EO1" Destination="EK1100.MAP" dx1="741.18"/>
+				<Connection Source="EK1100.IND" Destination="in_4.INIT" dx1="382.35"/>
+				<Connection Source="in_4.INITO" Destination="out_4.INIT" dx1="258.82"/>
+				<Connection Source="out_4.INITO" Destination="RUN.S" dx1="105.88"/>
+				<Connection Source="out_4.INITO" Destination="TOGGLE.START"/>
+				<Connection Source="RUN.EO" Destination="ECController.REQ" dx1="70.59" dx2="323.53" dy="635.29"/>
+				<Connection Source="ECController.IND" Destination="DEMUX.EI" dx1="70.59" dx2="70.59" dy="1305.88"/>
+				<Connection Source="CONFIRM.EO" Destination="CHECK.EI"/>
+				<Connection Source="DEMUX.EO1" Destination="CONFIRM.STOP" dx1="123.53"/>
+				<Connection Source="DEMUX.EO2" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO2" Destination="HOLD.EI"/>
+				<Connection Source="DEMUX.EO3" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO3" Destination="HOLD.EI" dx1="164.71"/>
+				<Connection Source="DEMUX.EO4" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO4" Destination="HOLD.EI" dx1="164.71"/>
+				<Connection Source="DEMUX.EO5" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO5" Destination="HOLD.EI" dx1="164.71"/>
+				<Connection Source="DEMUX.EO6" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO6" Destination="HOLD.EI" dx1="164.71"/>
+				<Connection Source="DEMUX.EO7" Destination="CONFIRM.START" dx1="394.12"/>
+				<Connection Source="CHECK.EO7" Destination="HOLD.EI" dx1="164.71"/>
+				<Connection Source="HOLD.EO1" Destination="RUN.R" dx1="3111.76"/>
+				<Connection Source="HOLD.EO1" Destination="FAULTSTATE.REQ" dx1="70.59" dx2="70.59" dy="-1217.65"/>
+				<Connection Source="HOLD.EO1" Destination="HOLDCNT.CU" dx1="411.76"/>
+				<Connection Source="TOGGLE.EO" Destination="TFF.CLK" dx1="70.59" dx2="70.59" dy="670.59"/>
+				<Connection Source="TFF.EO" Destination="out_4.REQ" dx1="394.12"/>
+				<Connection Source="ACK.EO1" Destination="RELEQ.REQ" dx1="282.35"/>
+				<Connection Source="RELEQ.CNF" Destination="RELSW.EI" dx1="135.29"/>
+				<Connection Source="RELSW.EO1" Destination="RUN.S"/>
+				<Connection Source="RELSW.EO1" Destination="RELCNT.CU" dx1="1288.24"/>
+			</EventConnections>
+			<DataConnections>
+				<Connection Source="ECController.QO" Destination="STARTSW.G" dx1="164.71"/>
+				<Connection Source="RUN.Q" Destination="ECController.Enable" dx1="264.71" dx2="70.59" dy="-1000"/>
+				<Connection Source="ECController.BUSSTATE" Destination="DEMUX.K" dx1="270.59" dx2="182.35" dy="764.71"/>
+				<Connection Source="ECController.BUSSTATE" Destination="CHECK.K" dx1="276.47" dx2="70.59" dy="1000"/>
+				<Connection Source="ECController.BUSSTATE" Destination="FAULTSTATE.IN" dx1="276.47"/>
+				<Connection Source="TFF.Q" Destination="out_4.OUT" dx1="394.12"/>
+				<Connection Source="ECController.BUSSTATE" Destination="RELEQ.IN1" dx1="1135.29"/>
+				<Connection Source="RELEQ.OUT" Destination="RELSW.G" dx1="135.29"/>
+			</DataConnections>
+			<AdapterConnections>
+				<Connection Source="ECController.ECEthOut" Destination="EK1100.ECEthIn"/>
+				<Connection Source="EK1100.ECEbusOut" Destination="EL1008.ECEbusIn"/>
+				<Connection Source="EL1008.ECEbusOut" Destination="EL2008.ECEbusIn"/>
+			</AdapterConnections>
+		</SubAppNetwork>
+	</Application>
+	<Application Name="BusStateBranch" Comment="Reaction chosen by the BUSSTATE number">
+		<SubAppNetwork>
+			<Comment Comment="BUSSTATE BRANCH&#10;&#10;DEMUX (E_DEMUX_8, K = BUSSTATE) gets every IND:&#10;0 OK clears the alarm;&#10;1 link lost, 2 no device, 3 device not in OP, 4 working counter&#10;incomplete, 5 not all devices respond and 6 bus setup failed set&#10;the alarm (lamp on OUT_1);&#10;link loss and the other faults are counted separately;&#10;7 bus cycle disabled needs no reaction, 8 bus starting is out of&#10;range of DEMUX and ignored.&#10;The bus comes back by itself; the alarm goes off with the IND&#10;that reports 0." x="300" y="-1000" width="3520" height="1400"/>
+			<FB Name="E_RESTART" Type="iec61499::events::E_RESTART" x="300" y="1100">
+			</FB>
+			<FB Name="ECController" Type="eclipse4diac::io::ethercat::ECController" x="1500" y="1400">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Enable" Value="TRUE"/>
+			</FB>
+			<FB Name="STARTSW" Type="iec61499::events::E_SWITCH" Comment="INITO with QO TRUE maps the IO" x="3200" y="3300">
+			</FB>
+			<FB Name="DEMUX" Type="iec61499::events::E_DEMUX_8" Comment="EO1 .. EO8 for BUSSTATE 0 .. 7" x="1300" y="5500">
+			</FB>
+			<FB Name="ALARM" Type="iec61499::events::E_SR" Comment="Set by BUSSTATE 1 to 6, reset by BUSSTATE 0" x="2600" y="6100">
+			</FB>
+			<FB Name="ALARMCNT" Type="iec61499::events::E_CTU" Comment="Counts alarm reports of BUSSTATE 2 to 6 (monitoring)" x="2200" y="7100">
+			</FB>
+			<FB Name="LINKCNT" Type="iec61499::events::E_CTU" Comment="Counts link-lost reports (monitoring)" x="2600" y="5300">
+			</FB>
+			<FB Name="LASTSTATE" Type="iec61131::selection::F_MOVE" Comment="BUSSTATE of the last IND (monitoring)" x="3900" y="2600">
+			</FB>
+			<FB Name="EK1100" Type="eclipse4diac::io::ethercat::EK1100_44C2C52_120000" x="4900" y="1700">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 0, VendorId := 2, ProductCode := 72100946)"/>
+			</FB>
+			<FB Name="EL1008" Type="eclipse4diac::io::ethercat::EL1008_3F03052_120000" x="8100" y="900">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 1, VendorId := 2, ProductCode := 66072658)"/>
+				<Parameter Name="IN_4" Value="'BusStateBranch.in_4'"/>
+			</FB>
+			<FB Name="EL2008" Type="eclipse4diac::io::ethercat::EL2008_7D83052_120000" x="10900" y="900">
+				<Parameter Name="QI" Value="TRUE"/>
+				<Parameter Name="Config" Value="(Alias := 0, Position := 2, VendorId := 2, ProductCode := 131608658)"/>
+				<Parameter Name="OUT_1" Value="'BusStateBranch.lamp'"/>
+				<Parameter Name="OUT_4" Value="'BusStateBranch.out_4'"/>
+			</FB>
+			<FB Name="in_4" Type="eclipse4diac::io::IX" Comment="Loopback of OUT_4 (monitoring)" x="6800" y="3100">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="lamp" Type="eclipse4diac::io::QX" Comment="Alarm lamp" x="9700" y="6211.76">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="out_4" Type="eclipse4diac::io::QX" Comment="Process output" x="11100" y="6200">
+				<Parameter Name="QI" Value="TRUE"/>
+			</FB>
+			<FB Name="TOGGLE" Type="iec61499::events::E_CYCLE" Comment="Process logic: toggle period" x="10000" y="5200">
+				<Parameter Name="DT" Value="T#500ms"/>
+			</FB>
+			<FB Name="TFF" Type="iec61499::events::E_T_FF" x="11200" y="5200">
+			</FB>
+			<EventConnections>
+				<Connection Source="E_RESTART.COLD" Destination="ECController.INIT" dx1="141.18"/>
+				<Connection Source="ECController.INITO" Destination="STARTSW.EI" dx1="211.76"/>
+				<Connection Source="STARTSW.EO1" Destination="EK1100.MAP" dx1="1005.88"/>
+				<Connection Source="ECController.IND" Destination="DEMUX.EI" dx1="117.65" dx2="58.82" dy="-405.88"/>
+				<Connection Source="DEMUX.EO1" Destination="ALARM.R" dx1="452.94"/>
+				<Connection Source="DEMUX.EO2" Destination="ALARM.S" dx1="311.76"/>
+				<Connection Source="DEMUX.EO2" Destination="LINKCNT.CU" dx1="58.82"/>
+				<Connection Source="DEMUX.EO3" Destination="ALARM.S" dx1="311.76"/>
+				<Connection Source="DEMUX.EO4" Destination="ALARM.S" dx1="311.76"/>
+				<Connection Source="DEMUX.EO5" Destination="ALARM.S" dx1="311.76"/>
+				<Connection Source="DEMUX.EO6" Destination="ALARM.S" dx1="311.76"/>
+				<Connection Source="DEMUX.EO7" Destination="ALARM.S"/>
+				<Connection Source="DEMUX.EO3" Destination="ALARMCNT.CU" dx1="158.82"/>
+				<Connection Source="DEMUX.EO4" Destination="ALARMCNT.CU" dx1="158.82"/>
+				<Connection Source="DEMUX.EO5" Destination="ALARMCNT.CU" dx1="158.82"/>
+				<Connection Source="DEMUX.EO6" Destination="ALARMCNT.CU" dx1="158.82"/>
+				<Connection Source="DEMUX.EO7" Destination="ALARMCNT.CU" dx1="158.82"/>
+				<Connection Source="ECController.IND" Destination="LASTSTATE.REQ" dx1="635.29"/>
+				<Connection Source="ALARM.EO" Destination="lamp.REQ" dx1="58.82"/>
+				<Connection Source="EK1100.IND" Destination="in_4.INIT" dx1="182.35"/>
+				<Connection Source="in_4.INITO" Destination="lamp.INIT" dx1="1717.65"/>
+				<Connection Source="lamp.INITO" Destination="out_4.INIT" dx1="58.82"/>
+				<Connection Source="out_4.INITO" Destination="ECController.REQ" dx1="58.82" dx2="417.65" dy="682.35"/>
+				<Connection Source="out_4.INITO" Destination="TOGGLE.START" dx1="70.59" dx2="70.59" dy="-500"/>
+				<Connection Source="TOGGLE.EO" Destination="TFF.CLK"/>
+				<Connection Source="TFF.EO" Destination="out_4.REQ" dx1="70.59" dx2="70.59" dy="-147.06"/>
+			</EventConnections>
+			<DataConnections>
+				<Connection Source="ECController.QO" Destination="STARTSW.G" dx1="158.82"/>
+				<Connection Source="ECController.BUSSTATE" Destination="DEMUX.K" dx1="117.65" dx2="117.65" dy="2741.18"/>
+				<Connection Source="ECController.BUSSTATE" Destination="LASTSTATE.IN" dx1="547.06"/>
+				<Connection Source="ALARM.Q" Destination="lamp.OUT" dx1="58.82"/>
+				<Connection Source="TFF.Q" Destination="out_4.OUT" dx1="70.59" dx2="270.59" dy="188.24"/>
+			</DataConnections>
+			<AdapterConnections>
+				<Connection Source="ECController.ECEthOut" Destination="EK1100.ECEthIn"/>
+				<Connection Source="EK1100.ECEbusOut" Destination="EL1008.ECEbusIn"/>
+				<Connection Source="EL1008.ECEbusOut" Destination="EL2008.ECEbusIn"/>
+			</AdapterConnections>
+		</SubAppNetwork>
+	</Application>
+	<Device Name="RecoveryTestPLC" Type="iec61499::system::FORTE_PC" x="0" y="5000">
+		<Parameter Name="MGR_ID" Value="&quot;localhost:61499&quot;" Comment="Device manager socket ID"/>
+		<Attribute Name="Profile" Type="STRING" Value="HOLOBLOC"/>
+		<Attribute Name="Color" Type="STRING" Value="255,190,111"/>
+		<Resource Name="EMB_RES" Type="iec61499::system::EMB_RES" x="0" y="0">
+			<FBNetwork>
+			</FBNetwork>
+		</Resource>
+		<Resource Name="CYC_RES" Type="iec61499::system::EMB_RES" x="0" y="0">
+			<FBNetwork>
+			</FBNetwork>
+		</Resource>
+	</Device>
+	<Device Name="LatchPLC" Type="iec61499::system::FORTE_PC" x="1500" y="5000">
+		<Parameter Name="MGR_ID" Value="&quot;localhost:61499&quot;" Comment="Device manager socket ID"/>
+		<Attribute Name="Profile" Type="STRING" Value="HOLOBLOC"/>
+		<Attribute Name="Color" Type="STRING" Value="143,240,164"/>
+		<Resource Name="EMB_RES" Type="iec61499::system::EMB_RES" x="0" y="0">
+			<FBNetwork>
+			</FBNetwork>
+		</Resource>
+	</Device>
+	<Device Name="HoldPLC" Type="iec61499::system::FORTE_PC" x="3000" y="5000">
+		<Parameter Name="MGR_ID" Value="&quot;localhost:61499&quot;" Comment="Device manager socket ID"/>
+		<Attribute Name="Profile" Type="STRING" Value="HOLOBLOC"/>
+		<Attribute Name="Color" Type="STRING" Value="153,193,241"/>
+		<Resource Name="EMB_RES" Type="iec61499::system::EMB_RES" x="0" y="0">
+			<FBNetwork>
+			</FBNetwork>
+		</Resource>
+	</Device>
+	<Device Name="BusStateBranchPLC" Type="iec61499::system::FORTE_PC" x="4500" y="5000">
+		<Parameter Name="MGR_ID" Value="&quot;localhost:61499&quot;" Comment="Device manager socket ID"/>
+		<Attribute Name="Profile" Type="STRING" Value="HOLOBLOC"/>
+		<Attribute Name="Color" Type="STRING" Value="220,138,221"/>
+		<Resource Name="EMB_RES" Type="iec61499::system::EMB_RES" x="0" y="0">
+			<FBNetwork>
+			</FBNetwork>
+		</Resource>
+	</Device>
+	<Mapping From="RecoveryTest.E_RESTART" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.ECController" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.STARTSW" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.INDCNT" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.DEMUX" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.OKCNT" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LINKCNT" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.FAULTCNT" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.EK1100" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.EL1008" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.EL2008" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.in_4" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.out_4" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.TOGGLE" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.TFF" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LOOPDLY" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LOOPEQ" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LOOPSW" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LOOPOK" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.LOOPBAD" To="RecoveryTestPLC.EMB_RES"/>
+	<Mapping From="RecoveryTest.CYC_RESTART" To="RecoveryTestPLC.CYC_RES"/>
+	<Mapping From="RecoveryTest.CYCLE" To="RecoveryTestPLC.CYC_RES"/>
+	<Mapping From="RecoveryTest.CYCCNT" To="RecoveryTestPLC.CYC_RES"/>
+	<Mapping From="Latch.E_RESTART" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ECController" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.STARTSW" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.EK1100" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.EL1008" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.EL2008" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.in_4" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ack_in" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.lamp" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.out_4" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.DEMUX" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ARMED" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.LATCH" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.FAULT" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.FAULTSTATE" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.FAULTCNT" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.TOGGLE" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.TFF" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.OUTSEL" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ACKTRIG" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ACK" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.RUNEQ" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Latch.ACKSW" To="LatchPLC.EMB_RES"/>
+	<Mapping From="Hold.E_RESTART" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.ECController" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.STARTSW" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.EK1100" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.EL1008" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.EL2008" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.in_4" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.out_4" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.RUN" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.CONFIRM" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.CHECK" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.DEMUX" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.HOLD" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.FAULTSTATE" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.HOLDCNT" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.TOGGLE" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.TFF" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.ACK" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.RELEQ" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.RELSW" To="HoldPLC.EMB_RES"/>
+	<Mapping From="Hold.RELCNT" To="HoldPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.E_RESTART" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.ECController" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.STARTSW" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.DEMUX" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.ALARM" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.ALARMCNT" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.LINKCNT" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.LASTSTATE" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.EK1100" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.EL1008" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.EL2008" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.in_4" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.lamp" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.out_4" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.TOGGLE" To="BusStateBranchPLC.EMB_RES"/>
+	<Mapping From="BusStateBranch.TFF" To="BusStateBranchPLC.EMB_RES"/>
+</System>
