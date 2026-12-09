@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SubAppType Name="LoopLog" Comment="CSV file of one bridged channel (resource Logging)">
+	<Identification Standard="61499-1">
+	</Identification>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.3" Author="Moritz Pflaum" Date="2026-12-08" Remarks="CSV_WRITER_4 without HEADER (upstream CSV_WRITER); the header line is in tools/analysis/csv_header. AI Disclosure: changes made with Anthropic Claude and Cursor; generated content under CC0-1.0, remainder under EPL-2.0.">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.2" Author="Moritz Pflaum" Date="2026-11-26" Remarks="Type of LOG_ID in its comment">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.1" Author="Moritz Pflaum" Date="2026-11-26" Remarks="Comment blocks, short comments; FBs EdgeTimeUs, LatencyUs">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.0" Author="Moritz Pflaum" Date="2026-11-26" Remarks="SUBSCRIBE_3 on the local channel LOG_ID, conversion to microseconds, CSV_WRITER_4 with header">
+	</VersionInfo>
+	<SubAppInterfaceList>
+		<SubAppEventInputs>
+			<SubAppEvent Name="INIT" Type="EInit" Comment="Subscribe LOG_ID, open FILE_NAME">
+			</SubAppEvent>
+		</SubAppEventInputs>
+		<SubAppEventOutputs>
+			<SubAppEvent Name="INITO" Type="EInit" Comment="Subscribed, file open">
+			</SubAppEvent>
+		</SubAppEventOutputs>
+		<InputVars>
+			<VarDeclaration Name="FILE_NAME" Type="STRING" Comment="CSV file, relative to the working directory of FORTE"/>
+			<VarDeclaration Name="LOOP" Type="STRING" Comment="Column loop, e.g. EL2809.1-&gt;EL1809.1"/>
+			<VarDeclaration Name="LOG_ID" Type="WSTRING" Comment="Local channel of the LoopLatency, e.g. loc[EL2809.1]; WSTRING like SUBSCRIBE_3.ID"/>
+		</InputVars>
+	</SubAppInterfaceList>
+	<SubAppNetwork>
+		<Comment Comment="SIGNAL PATH&#10;&#10;1. Subscribe receives an edge on LOG_ID&#10;2. Level, EdgeTimeUs and LatencyUs convert it&#10;3. CSV writes one line per edge" x="0" y="2000" width="2200" height="700"/>
+		<Comment Comment="LOCAL CHANNEL&#10;&#10;The event chain runs in this resource (Logging),&#10;apart from the measurement in IoRt.&#10;Publisher and subscriber connect only with equal&#10;data types: the typed inputs of Level (BOOL),&#10;EdgeTimeUs and LatencyUs (TIME) set the types&#10;of RD_1 … RD_3." x="2500" y="2000" width="2400" height="1000"/>
+		<Comment Comment="CSV COLUMNS&#10;&#10;t_us: monotonic time of the input edge, µs&#10;loop: LOOP, e.g. EL2809.1-&gt;EL1809.1&#10;level: TRUE rising, FALSE falling edge&#10;latency_us: output written → input changed, µs&#10;&#10;The file has no header line; etherlab.sh collect&#10;prepends tools/analysis/csv_header." x="5200" y="2000" width="2400" height="1100"/>
+		<FB Name="Subscribe" Type="iec61499::net::SUBSCRIBE_3" Comment="Edge from LoopLatency: time, level, latency" x="0" y="0">
+			<Parameter Name="QI" Value="TRUE"/>
+		</FB>
+		<FB Name="Level" Type="iec61499::events::E_D_FF" Comment="Edge level; EO on every edge" x="1400" y="200">
+		</FB>
+		<FB Name="EdgeTimeUs" Type="iec61131::conversion::F_TIME_IN_US_TO_ULINT" Comment="t_us" x="2300" y="700">
+		</FB>
+		<FB Name="LatencyUs" Type="iec61131::conversion::F_TIME_IN_US_TO_ULINT" Comment="latency_us" x="3800" y="1200">
+		</FB>
+		<FB Name="CSV" Type="eclipse4diac::utils::CSV_WRITER_4" Comment="One line per edge; INIT creates a new, empty file" x="5500" y="0">
+			<Parameter Name="QI" Value="TRUE"/>
+		</FB>
+		<EventConnections>
+			<Connection Source="INIT" Destination="Subscribe.INIT" dx1="70.59" dx2="305.88" dy="1"/>
+			<Connection Source="Subscribe.INITO" Destination="CSV.INIT"/>
+			<Connection Source="CSV.INITO" Destination="INITO" dx1="2564.71"/>
+			<Connection Source="Subscribe.IND" Destination="Level.CLK" Comment="edge received" dx1="539"/>
+			<Connection Source="Level.EO" Destination="EdgeTimeUs.REQ" dx1="200"/>
+			<Connection Source="EdgeTimeUs.CNF" Destination="LatencyUs.REQ" dx1="168"/>
+			<Connection Source="LatencyUs.CNF" Destination="CSV.REQ" Comment="write the line" dx1="247.06"/>
+		</EventConnections>
+		<DataConnections>
+			<Connection Source="LOG_ID" Destination="Subscribe.ID" dx1="70.59" dx2="405.88" dy="1"/>
+			<Connection Source="FILE_NAME" Destination="CSV.FILE_NAME" dx1="70.59" dx2="605.88" dy="1"/>
+			<Connection Source="Subscribe.RD_1" Destination="EdgeTimeUs.IN" dx1="189"/>
+			<Connection Source="Subscribe.RD_2" Destination="Level.D" dx1="289"/>
+			<Connection Source="Subscribe.RD_3" Destination="LatencyUs.IN" dx1="389"/>
+			<Connection Source="EdgeTimeUs.OUT" Destination="CSV.SD_1" Comment="t_us" dx1="1868"/>
+			<Connection Source="LOOP" Destination="CSV.SD_2" Comment="loop" dx1="70.59" dx2="705.88" dy="1"/>
+			<Connection Source="Level.Q" Destination="CSV.SD_3" Comment="level" dx1="2752.94"/>
+			<Connection Source="LatencyUs.OUT" Destination="CSV.SD_4" Comment="latency_us" dx1="468"/>
+		</DataConnections>
+	</SubAppNetwork>
+</SubAppType>

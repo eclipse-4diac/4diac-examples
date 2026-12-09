@@ -10,7 +10,7 @@
     <Required SymbolicName="system" Version="3.0.0"/>
     <Required SymbolicName="utils" Version="3.0.0"/>
   </Dependencies>
-  <Product>
-    <VersionInfo Author="" Date="2026-11-28" Version="1.0.0"/>
+  <Product Name="EtherLab" SymbolicName="EtherLab" Comment="EtherCAT examples: bus fault recovery (EK1100, EL1008, EL2008) and a loop latency benchmark (EK1100, EL1002, EL2002, EL1008, EL2008, EL1809, EL2809) on FakeEtherCAT or the real bus">
+    <VersionInfo Author="Tim Grocki, Moritz Pflaum" Date="2026-12-09" Version="1.0.0"/>
   </Product>
 </Manifest>

@@ -1,0 +1,5 @@
+tools/ecsim/build/
+tools/recorder/*.so
+results/
+esi/
+__pycache__/

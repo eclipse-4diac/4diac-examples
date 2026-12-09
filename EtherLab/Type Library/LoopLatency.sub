@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SubAppType Name="LoopLatency" Comment="Loop latency of one bridged channel (resource IoRt)">
+	<Identification Standard="61499-1">
+	</Identification>
+	<VersionInfo Organization="MSR Software GmbH" Version="2.3" Author="Moritz Pflaum" Date="2026-12-08" Remarks="Bus cycles are recorded outside FORTE (tools/recorder/); EdgeTime on CLOCK_MONOTONIC. AI Disclosure: changes made with Anthropic Claude and Cursor; generated content under CC0-1.0, remainder under EPL-2.0.">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="2.2" Author="Moritz Pflaum" Date="2026-11-26" Remarks="Type of LOG_ID in its comment">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="2.1" Author="Moritz Pflaum" Date="2026-11-26" Remarks="Comment blocks, short comments; FB EdgeTime">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="2.0" Author="Moritz Pflaum" Date="2026-11-26" Remarks="Measurement only: every edge is published locally (LOG_ID) to LoopLog in the resource Logging; time of the input change from the monotonic clock">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.1" Author="Moritz Pflaum" Date="2026-11-25" Remarks="CSV header from CSV_WRITER.HEADER; one instance per bridged channel">
+	</VersionInfo>
+	<VersionInfo Organization="MSR Software GmbH" Version="1.0" Author="Moritz Pflaum" Date="2026-11-25" Remarks="standard FBs only">
+	</VersionInfo>
+	<SubAppInterfaceList>
+		<SubAppEventInputs>
+			<SubAppEvent Name="INIT" Type="EInit" Comment="Init IN, OUT and Publish; after EtherCatBus.INITO">
+			</SubAppEvent>
+			<SubAppEvent Name="START" Type="Event" Comment="Start toggling; after the cyclic exchange started">
+			</SubAppEvent>
+		</SubAppEventInputs>
+		<SubAppEventOutputs>
+			<SubAppEvent Name="INITO" Type="EInit" Comment="IN, OUT and Publish ready">
+			</SubAppEvent>
+		</SubAppEventOutputs>
+		<InputVars>
+			<VarDeclaration Name="OUT_ID" Type="STRING" Comment="IO id of the output, e.g. EL2809.1 (OUT_n in EtherCatBus)"/>
+			<VarDeclaration Name="IN_ID" Type="STRING" Comment="IO id of the input, e.g. EL1809.1 (IN_n in EtherCatBus)"/>
+			<VarDeclaration Name="LOG_ID" Type="WSTRING" Comment="Local channel to LoopLog, e.g. loc[EL2809.1]; WSTRING like PUBLISH_3.ID"/>
+			<VarDeclaration Name="DT" Type="TIME" Comment="Toggle period; longer than the slowest edge (about 11 ms)" InitialValue="T#20ms"/>
+		</InputVars>
+	</SubAppInterfaceList>
+	<SubAppNetwork>
+		<Comment Comment="SIGNAL PATH&#10;&#10;1. Cycle → Toggle → OUT: new level every DT&#10;2. OUT.CNF starts Watch: output written&#10;3. IN.IND stops Watch: input changed&#10;4. EdgeTime takes the monotonic time&#10;5. Publish sends time, level and latency" x="0" y="2200" width="2200" height="900"/>
+		<Comment Comment="WHAT IS MEASURED&#10;&#10;latency = OUT.CNF → IN.IND&#10;• wait for the next bus cycle&#10;• output terminal, wiring, input filter&#10;• bus thread and event chain up to IN.IND&#10;&#10;EdgeTime uses CLOCK_MONOTONIC, the clock of the&#10;bus cycle recorder (tools/recorder/), so edges&#10;and bus cycles can be put on one time axis." x="2500" y="2200" width="2400" height="1200"/>
+		<Comment Comment="PARAMETERS&#10;&#10;OUT_ID, IN_ID: IO ids of the terminals in EtherCatBus&#10;LOG_ID: local channel to the LoopLog of this channel&#10;DT: toggle period, default 20 ms&#10;&#10;Runs in IoRt. File access is in LoopLog,&#10;resource Logging." x="5200" y="2200" width="2600" height="1000"/>
+		<FB Name="Cycle" Type="iec61499::events::E_CYCLE" Comment="Toggle clock, period DT" x="0" y="100">
+		</FB>
+		<FB Name="Toggle" Type="iec61499::events::E_T_FF" Comment="Next output level" x="900" y="100">
+		</FB>
+		<FB Name="OUT" Type="eclipse4diac::io::QX" Comment="Output channel, bound by OUT_ID" x="2000" y="0">
+			<Parameter Name="QI" Value="TRUE"/>
+		</FB>
+		<FB Name="IN" Type="eclipse4diac::io::IX" Comment="Input channel, bound by IN_ID; IND on every change" x="0" y="1000">
+			<Parameter Name="QI" Value="TRUE"/>
+		</FB>
+		<FB Name="Watch" Type="eclipse4diac::utils::timing::E_STOPWATCH" Comment="Latency: START at OUT.CNF, STOP at IN.IND" x="3000" y="600">
+		</FB>
+		<FB Name="EdgeTime" Type="eclipse4diac::utils::timing::F_NOW_MONOTONIC" Comment="Monotonic time of the input edge (CLOCK_MONOTONIC)" x="4000" y="600">
+		</FB>
+		<FB Name="Publish" Type="iec61499::net::PUBLISH_3" Comment="Edge to LoopLog: time, level, latency" x="5300" y="0">
+			<Parameter Name="QI" Value="TRUE"/>
+		</FB>
+		<EventConnections>
+			<Connection Source="INIT" Destination="IN.INIT" dx1="70.59" dx2="405.88" dy="1"/>
+			<Connection Source="IN.INITO" Destination="OUT.INIT" dx1="1068"/>
+			<Connection Source="OUT.INITO" Destination="Publish.INIT"/>
+			<Connection Source="Publish.INITO" Destination="INITO" dx1="2741.18"/>
+			<Connection Source="START" Destination="Cycle.START" dx1="70.59" dx2="205.88" dy="1"/>
+			<Connection Source="Cycle.EO" Destination="Toggle.CLK"/>
+			<Connection Source="Toggle.EO" Destination="OUT.REQ"/>
+			<Connection Source="OUT.CNF" Destination="Watch.START" Comment="output written" dx1="268"/>
+			<Connection Source="IN.IND" Destination="Watch.STOP" Comment="input changed" dx1="2168"/>
+			<Connection Source="Watch.EO" Destination="EdgeTime.REQ"/>
+			<Connection Source="EdgeTime.CNF" Destination="Publish.REQ" Comment="one message per edge" dx1="71"/>
+		</EventConnections>
+		<DataConnections>
+			<Connection Source="OUT_ID" Destination="OUT.PARAMS" dx1="70.59" dx2="305.88" dy="1"/>
+			<Connection Source="IN_ID" Destination="IN.PARAMS" dx1="70.59" dx2="505.88" dy="1"/>
+			<Connection Source="LOG_ID" Destination="Publish.ID" dx1="70.59" dx2="405.88" dy="1"/>
+			<Connection Source="DT" Destination="Cycle.DT" dx1="70.59" dx2="305.88" dy="1"/>
+			<Connection Source="Toggle.Q" Destination="OUT.OUT" dx1="150"/>
+			<Connection Source="EdgeTime." Destination="Publish.SD_1" Comment="edge time (TIME)" dx1="171"/>
+			<Connection Source="IN.IN" Destination="Publish.SD_2" Comment="level (BOOL)" dx1="4618"/>
+			<Connection Source="Watch.TD" Destination="Publish.SD_3" Comment="latency (TIME)" dx1="1439"/>
+		</DataConnections>
+	</SubAppNetwork>
+</SubAppType>

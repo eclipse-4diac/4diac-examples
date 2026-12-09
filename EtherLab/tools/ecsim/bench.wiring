@@ -1,0 +1,39 @@
+# Copyright (c) 2026 MSR Software GmbH
+# SPDX-License-Identifier: EPL-2.0 AND CC0-1.0
+# AI Disclosure: This file was largely generated with Anthropic Claude. The AI-generated portions are made
+# available under CC0-1.0.
+# Contributors: Moritz Pflaum - initial implementation
+#
+# Simulated wiring of the lab bus for ecsim, the same as the 26 bridges of the bench.
+# Positions: EK1100 (0), EL1002 (1), EL2002 (2), EL1008 (3), EL2008 (4), EL1809 (5), EL2809 (6).
+# Every output is wired to the input with the same channel number: EL2002 -> EL1002, EL2008 -> EL1008,
+# EL2809 -> EL1809. Format: wire <output pos>:<index>:<subindex> <input pos>:<index>:<subindex>
+# Output n is entry 0x7000 + 0x10 * (n - 1), input n is 0x6000 + 0x10 * (n - 1), subindex 1.
+# Exception EL1002/EL2002: FORTE and ecsim both take the first <Device> of a product code from the ESI, which for
+# these two is revision 0 with the old objects (output n = 0x3001:n, input n = 0x3101:n). Same bits on the bus.
+wire 2:0x3001:1 1:0x3101:1
+wire 2:0x3001:2 1:0x3101:2
+wire 4:0x7000:1 3:0x6000:1
+wire 4:0x7010:1 3:0x6010:1
+wire 4:0x7020:1 3:0x6020:1
+wire 4:0x7030:1 3:0x6030:1
+wire 4:0x7040:1 3:0x6040:1
+wire 4:0x7050:1 3:0x6050:1
+wire 4:0x7060:1 3:0x6060:1
+wire 4:0x7070:1 3:0x6070:1
+wire 6:0x7000:1 5:0x6000:1
+wire 6:0x7010:1 5:0x6010:1
+wire 6:0x7020:1 5:0x6020:1
+wire 6:0x7030:1 5:0x6030:1
+wire 6:0x7040:1 5:0x6040:1
+wire 6:0x7050:1 5:0x6050:1
+wire 6:0x7060:1 5:0x6060:1
+wire 6:0x7070:1 5:0x6070:1
+wire 6:0x7080:1 5:0x6080:1
+wire 6:0x7090:1 5:0x6090:1
+wire 6:0x70a0:1 5:0x60a0:1
+wire 6:0x70b0:1 5:0x60b0:1
+wire 6:0x70c0:1 5:0x60c0:1
+wire 6:0x70d0:1 5:0x60d0:1
+wire 6:0x70e0:1 5:0x60e0:1
+wire 6:0x70f0:1 5:0x60f0:1

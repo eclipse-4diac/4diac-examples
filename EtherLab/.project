@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <projectDescription>
 	<name>EtherLab</name>
-	<comment></comment>
+	<comment>EtherCAT examples: bus fault recovery and a loop latency benchmark on FakeEtherCAT or the real bus</comment>
 	<projects>
 	</projects>
 	<buildSpec>
